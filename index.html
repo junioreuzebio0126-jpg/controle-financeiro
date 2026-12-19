@@ -480,20 +480,24 @@
         <button type="button" data-v="A pagar" class="active">A pagar</button>
       </div>
     </div>
-    <div class="field" id="lf-parcelas-field">
-      <label for="lf-parcelas">Repetir ou parcelar em quantas vezes?</label>
-      <input type="number" id="lf-parcelas" min="1" max="36" value="1">
-    </div>
-    <div class="field" id="lf-repetir-field">
-      <div class="toggle-card" id="lf-repetir-card">
+    <div class="field" id="lf-recorrente-field">
+      <div class="toggle-card" id="lf-recorrente-card">
         <div class="tc-icon" data-icon="repeatBig"></div>
         <div class="tc-text">
-          <div class="tc-title">Repetir o mesmo valor</div>
-          <div class="tc-sub">Em vez de dividir, lança o valor cheio em cada mês (ex: aluguel, assinatura)</div>
+          <div class="tc-title">Repetir todo mês</div>
+          <div class="tc-sub">Gasto fixo: lança o mesmo valor em todos os meses seguintes (ex: aluguel, assinatura)</div>
         </div>
         <div class="tc-check" data-icon="check"></div>
       </div>
-      <input type="checkbox" id="lf-repetir-mesmo" style="display:none;">
+      <input type="checkbox" id="lf-recorrente" style="display:none;">
+    </div>
+    <div class="field" id="lf-vezes-field" style="display:none;">
+      <label for="lf-vezes">Repetir quantas vezes?</label>
+      <input type="number" id="lf-vezes" min="2" max="60" value="12">
+    </div>
+    <div class="field" id="lf-parcelas-field">
+      <label for="lf-parcelas">Parcelar em quantas vezes?</label>
+      <input type="number" id="lf-parcelas" min="1" max="36" value="1">
     </div>
     <div class="btn-row">
       <button class="btn btn-secondary" id="lancCancelBtn">Cancelar</button>
@@ -1369,9 +1373,11 @@ function openNovoLancamento(){
   segSetValue('lf-status-seg','A pagar');
   document.getElementById('lf-parcelas').value = 1;
   document.getElementById('lf-parcelas-field').style.display = 'block';
-  document.getElementById('lf-repetir-mesmo').checked = false;
-  document.getElementById('lf-repetir-card').classList.remove('active');
-  document.getElementById('lf-repetir-field').style.display = 'block';
+  document.getElementById('lf-recorrente').checked = false;
+  document.getElementById('lf-recorrente-card').classList.remove('active');
+  document.getElementById('lf-recorrente-field').style.display = 'block';
+  document.getElementById('lf-vezes').value = 12;
+  document.getElementById('lf-vezes-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'none';
   document.getElementById('lancDeleteAllRow').style.display = 'none';
   openModal('modalLancamento');
@@ -1389,7 +1395,8 @@ function openEditarLancamento(item){
   segSetValue('lf-class-seg', item.classificacao);
   segSetValue('lf-status-seg', item.status);
   document.getElementById('lf-parcelas-field').style.display = 'none';
-  document.getElementById('lf-repetir-field').style.display = 'none';
+  document.getElementById('lf-recorrente-field').style.display = 'none';
+  document.getElementById('lf-vezes-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'flex';
   document.getElementById('lancDeleteAllRow').style.display = item.parcelaGrupo ? 'flex' : 'none';
   document.getElementById('lancDeleteAllBtn').dataset.grupo = item.parcelaGrupo || '';
@@ -1398,10 +1405,12 @@ function openEditarLancamento(item){
 document.getElementById('fabAdd').addEventListener('click', ()=>{
   if(state.activeTab==='terceiros') openNovoTerceiro(); else openNovoLancamento();
 });
-document.getElementById('lf-repetir-card').addEventListener('click', ()=>{
-  const chk = document.getElementById('lf-repetir-mesmo');
+document.getElementById('lf-recorrente-card').addEventListener('click', ()=>{
+  const chk = document.getElementById('lf-recorrente');
   chk.checked = !chk.checked;
-  document.getElementById('lf-repetir-card').classList.toggle('active', chk.checked);
+  document.getElementById('lf-recorrente-card').classList.toggle('active', chk.checked);
+  document.getElementById('lf-vezes-field').style.display = chk.checked ? 'block' : 'none';
+  document.getElementById('lf-parcelas-field').style.display = chk.checked ? 'none' : 'block';
 });
 document.getElementById('lancCancelBtn').addEventListener('click', ()=> closeModal('modalLancamento'));
 document.getElementById('lancCloseX').addEventListener('click', ()=> closeModal('modalLancamento'));
@@ -1415,16 +1424,29 @@ document.getElementById('lancSaveBtn').addEventListener('click', async ()=>{
   const classificacao = segValue('lf-class-seg');
   const status = segValue('lf-status-seg');
   const parcelas = Math.max(1, Math.min(36, parseInt(document.getElementById('lf-parcelas').value)||1));
-  const repetirMesmo = document.getElementById('lf-repetir-mesmo').checked;
+  const recorrente = !id && document.getElementById('lf-recorrente').checked;
+  const vezes = Math.max(2, Math.min(60, parseInt(document.getElementById('lf-vezes').value)||12));
 
   if(!categoria || valor<=0){ showToast('Preencha categoria e valor.'); return; }
 
   if(id){
     await upsertLancamento({data, categoria, valor, formaPagamento, classificacao, status}, id);
     showToast('Lançamento atualizado.');
+  } else if(recorrente){
+    const grupo = uid();
+    const ops = [];
+    for(let i=0;i<vezes;i++){
+      ops.push(upsertLancamento({
+        data: addMonthsToISO(data, i), categoria, valor,
+        formaPagamento, classificacao, status: i===0?status:'A pagar',
+        parcelaGrupo: grupo, parcelaIndex:i+1, parcelaTotal:vezes,
+      }, null));
+    }
+    await Promise.all(ops);
+    showToast(`Gasto fixo repetido por ${vezes} meses, sempre ${fmtBRL(valor)}.`);
   } else if(parcelas>1){
     const grupo = uid();
-    const valorParcela = repetirMesmo ? valor : Math.round((valor/parcelas)*100)/100;
+    const valorParcela = Math.round((valor/parcelas)*100)/100;
     const ops = [];
     for(let i=0;i<parcelas;i++){
       ops.push(upsertLancamento({
@@ -1434,7 +1456,7 @@ document.getElementById('lancSaveBtn').addEventListener('click', async ()=>{
       }, null));
     }
     await Promise.all(ops);
-    showToast(repetirMesmo ? `Gasto repetido por ${parcelas}x, sempre ${fmtBRL(valor)}.` : `Gasto parcelado em ${parcelas}x.`);
+    showToast(`Gasto parcelado em ${parcelas}x.`);
   } else {
     await upsertLancamento({data, categoria, valor, formaPagamento, classificacao, status}, null);
     showToast('Gasto adicionado.');
