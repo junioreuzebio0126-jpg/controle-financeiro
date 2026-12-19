@@ -415,6 +415,9 @@
       <button class="btn btn-secondary" id="lancRepeatBtn"><i data-icon="repeat"></i>Repetir</button>
       <button class="btn btn-danger" id="lancDeleteBtn">Excluir</button>
     </div>
+    <div class="btn-row" id="lancDeleteAllRow" style="display:none;">
+      <button class="btn btn-danger" id="lancDeleteAllBtn">Excluir todas as parcelas/repetições</button>
+    </div>
   </div>
 </div>
 
@@ -750,6 +753,22 @@ async function upsertLancamento(data, editId){
 async function deleteLancamento(id){
   if(state.db) await state.db.doc('lancamentos/'+id).delete();
   else { state.localLancamentos = state.localLancamentos.filter(l=>l.id!==id); lsSave('cf_local_lancamentos', state.localLancamentos); }
+}
+async function countLancamentosGrupo(grupo){
+  if(state.db){
+    const snap = await state.db.collection('lancamentos').where('parcelaGrupo','==',grupo).get();
+    return snap.docs.length;
+  }
+  return state.localLancamentos.filter(l=>l.parcelaGrupo===grupo).length;
+}
+async function deleteLancamentosGrupo(grupo){
+  if(state.db){
+    const snap = await state.db.collection('lancamentos').where('parcelaGrupo','==',grupo).get();
+    await Promise.all(snap.docs.map(d=> state.db.doc('lancamentos/'+d.id).delete()));
+  } else {
+    state.localLancamentos = state.localLancamentos.filter(l=>l.parcelaGrupo!==grupo);
+    lsSave('cf_local_lancamentos', state.localLancamentos);
+  }
 }
 
 async function loadTerceiros(){
@@ -1119,6 +1138,7 @@ function openNovoLancamento(){
   document.getElementById('lf-repetir-mesmo').checked = false;
   document.getElementById('lf-repetir-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'none';
+  document.getElementById('lancDeleteAllRow').style.display = 'none';
   openModal('modalLancamento');
 }
 function openEditarLancamento(item){
@@ -1136,6 +1156,8 @@ function openEditarLancamento(item){
   document.getElementById('lf-parcelas-field').style.display = 'none';
   document.getElementById('lf-repetir-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'flex';
+  document.getElementById('lancDeleteAllRow').style.display = item.parcelaGrupo ? 'flex' : 'none';
+  document.getElementById('lancDeleteAllBtn').dataset.grupo = item.parcelaGrupo || '';
   openModal('modalLancamento');
 }
 document.getElementById('fabAdd').addEventListener('click', ()=>{
@@ -1191,6 +1213,17 @@ document.getElementById('lancDeleteBtn').addEventListener('click', async ()=>{
     closeModal('modalLancamento');
     await refreshPainelELancamentos();
     showToast('Lançamento excluído.');
+  }
+});
+document.getElementById('lancDeleteAllBtn').addEventListener('click', async ()=>{
+  const grupo = document.getElementById('lancDeleteAllBtn').dataset.grupo;
+  if(!grupo) return;
+  const qtd = await countLancamentosGrupo(grupo);
+  if(await showConfirm(`Excluir todas as ${qtd} parcelas/repetições deste lançamento? Essa ação não pode ser desfeita.`,'Excluir todas')){
+    await deleteLancamentosGrupo(grupo);
+    closeModal('modalLancamento');
+    await refreshPainelELancamentos();
+    showToast(`${qtd} lançamentos excluídos.`);
   }
 });
 document.getElementById('lancRepeatBtn').addEventListener('click', async ()=>{
