@@ -88,9 +88,6 @@
   .hero-label{font-size:var(--fs-caption);color:rgba(255,255,255,.68);font-weight:600;text-transform:uppercase;letter-spacing:.4px;
     display:flex;align-items:center;gap:6px;}
   .hero-label button{background:none;border:none;color:rgba(255,255,255,.68);cursor:pointer;padding:2px;display:flex;}
-  .hero-gear{background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.55);cursor:pointer;padding:4px;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-  .hero-gear svg{width:12px;height:12px;}
   .hero-value{font-size:30px;font-weight:800;margin-top:6px;letter-spacing:-.4px;}
   .hero-value.neg{color:#ff9b9b;}
   .hero-sub{font-size:var(--fs-caption);color:rgba(255,255,255,.55);margin-top:4px;}
@@ -352,7 +349,6 @@
           SALDO ATUAL
           <button id="btnToggleSaldo"></button>
         </div>
-        <button id="btnSaldoGear" class="hero-gear" aria-label="Ajustar saldo inicial" data-icon="gear"></button>
       </div>
       <div class="hero-value" id="vSaldo">R$ 0,00</div>
     </div>
@@ -460,7 +456,7 @@
     </div>
     <div class="field">
       <label for="lf-valor">Valor</label>
-      <div class="currency-wrap"><span>R$</span><input type="number" id="lf-valor" step="0.01" min="0" inputmode="decimal"></div>
+      <div class="currency-wrap"><span>R$</span><input type="text" id="lf-valor" inputmode="numeric" placeholder="0,00"></div>
     </div>
     <div class="field">
       <label>Forma de pagamento</label>
@@ -529,7 +525,7 @@
     </div>
     <div class="field">
       <label for="tf-valor">Valor</label>
-      <div class="currency-wrap"><span>R$</span><input type="number" id="tf-valor" step="0.01" min="0" inputmode="decimal"></div>
+      <div class="currency-wrap"><span>R$</span><input type="text" id="tf-valor" inputmode="numeric" placeholder="0,00"></div>
     </div>
     <div class="field">
       <label>Status</label>
@@ -572,7 +568,7 @@
       mês tem o seu próprio saldo inicial (0 por padrão, até você ajustar).</div>
     <div class="field">
       <label for="cfg-saldo">Saldo inicial</label>
-      <div class="currency-wrap"><span>R$</span><input type="number" id="cfg-saldo" step="0.01"></div>
+      <div class="currency-wrap"><span>R$</span><input type="text" id="cfg-saldo" inputmode="numeric" placeholder="0,00"></div>
     </div>
     <div class="btn-row">
       <button class="btn btn-secondary" id="saldoCancelBtn">Cancelar</button>
@@ -673,7 +669,6 @@ const ICON = {
   repeatBig: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
   check: svg('<path d="M20 6L9 17l-5-5"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
-  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>'),
 };
 function injectIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>{
@@ -694,6 +689,7 @@ document.getElementById('btnTheme').addEventListener('click', ()=>{
 });
 applyThemeIcon();
 injectIcons();
+['lf-valor','tf-valor','cfg-saldo'].forEach(id=> attachMoedaMask(document.getElementById(id)));
 
 /* ================= utils ================= */
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho",
@@ -774,6 +770,30 @@ function lsLoad(key, def){
 }
 function lsSave(key, val){
   try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+}
+
+/* ================= máscara de moeda (vírgula/ponto automáticos) ================= */
+function formatMoedaDigits(digits){
+  digits = digits.replace(/\D/g,'') || '0';
+  const num = parseInt(digits,10);
+  const reais = Math.floor(num/100);
+  const centavos = num%100;
+  const reaisStr = reais.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return `${reaisStr},${centavos.toString().padStart(2,'0')}`;
+}
+function moedaInputToFloat(el){
+  const digits = el.value.replace(/\D/g,'');
+  return digits ? parseInt(digits,10)/100 : 0;
+}
+function setMoedaInputFromFloat(el, valor){
+  const cents = Math.round((parseFloat(valor)||0)*100);
+  el.value = cents>0 ? formatMoedaDigits(cents.toString()) : '';
+}
+function attachMoedaMask(el){
+  el.addEventListener('input', ()=>{
+    const digits = el.value.replace(/\D/g,'');
+    el.value = digits ? formatMoedaDigits(digits) : '';
+  });
 }
 
 const ultimoPeriodo = lsLoad('cf_ultimo_periodo', null);
@@ -1364,7 +1384,7 @@ function openEditarLancamento(item){
   document.getElementById('lf-categoria').value = item.categoria;
   document.getElementById('lf-cat-search').value = '';
   renderCatChips('');
-  document.getElementById('lf-valor').value = item.valor;
+  setMoedaInputFromFloat(document.getElementById('lf-valor'), item.valor);
   segSetValue('lf-forma-seg', item.formaPagamento);
   segSetValue('lf-class-seg', item.classificacao);
   segSetValue('lf-status-seg', item.status);
@@ -1390,7 +1410,7 @@ document.getElementById('lancSaveBtn').addEventListener('click', async ()=>{
   const id = document.getElementById('lf-id').value;
   const data = document.getElementById('lf-data').value || todayISO();
   const categoria = document.getElementById('lf-categoria').value || lfSelectedCategoria;
-  const valor = parseFloat(document.getElementById('lf-valor').value) || 0;
+  const valor = moedaInputToFloat(document.getElementById('lf-valor'));
   const formaPagamento = segValue('lf-forma-seg');
   const classificacao = segValue('lf-class-seg');
   const status = segValue('lf-status-seg');
@@ -1508,7 +1528,7 @@ function openEditarTerceiro(item){
   document.getElementById('tf-id').value = item.id;
   document.getElementById('tf-desc').value = item.descricao;
   document.getElementById('tf-data').value = item.data;
-  document.getElementById('tf-valor').value = item.valor;
+  setMoedaInputFromFloat(document.getElementById('tf-valor'), item.valor);
   segSetValue('tf-status-seg', item.status);
   document.getElementById('tf-recorrente-field').style.display = 'none';
   document.getElementById('tf-vezes-field').style.display = 'none';
@@ -1527,7 +1547,7 @@ document.getElementById('tercSaveBtn').addEventListener('click', async ()=>{
   const id = document.getElementById('tf-id').value;
   const descricao = document.getElementById('tf-desc').value.trim();
   const data = document.getElementById('tf-data').value || todayISO();
-  const valor = parseFloat(document.getElementById('tf-valor').value) || 0;
+  const valor = moedaInputToFloat(document.getElementById('tf-valor'));
   const status = segValue('tf-status-seg');
   const recorrente = !id && document.getElementById('tf-recorrente').checked;
   const vezes = Math.max(2, Math.min(60, parseInt(document.getElementById('tf-vezes').value)||12));
@@ -1573,14 +1593,14 @@ document.getElementById('tercList').addEventListener('click', async e=>{
 document.getElementById('saldoCloseX').addEventListener('click', ()=> closeModal('modalSaldo'));
 document.getElementById('saldoCancelBtn').addEventListener('click', ()=> closeModal('modalSaldo'));
 document.getElementById('saldoSaveBtn').addEventListener('click', async ()=>{
-  const valor = parseFloat(document.getElementById('cfg-saldo').value) || 0;
+  const valor = moedaInputToFloat(document.getElementById('cfg-saldo'));
   await saveSaldoInicial(valor);
   closeModal('modalSaldo');
   await computeAndRenderPainel();
   showToast('Saldo inicial atualizado.');
 });
 function abrirModalSaldoInicial(){
-  document.getElementById('cfg-saldo').value = state.saldoInicial || '';
+  setMoedaInputFromFloat(document.getElementById('cfg-saldo'), state.saldoInicial || 0);
   document.getElementById('saldoModalMes').textContent = `${MESES[state.month-1]} de ${state.year}`;
   openModal('modalSaldo');
 }
