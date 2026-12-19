@@ -143,8 +143,6 @@
     display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
   .empty-icon svg{width:28px;height:28px;}
   .empty-msg .empty-title{font-weight:700;font-size:15px;color:var(--text);margin-bottom:4px;}
-  .empty-action{margin-top:18px;background:var(--blue);color:#fff;border:none;padding:10px 20px;
-    border-radius:30px;font-weight:700;font-size:var(--fs-body);cursor:pointer;}
 
   /* ---- filters ---- */
   .filter-row{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;}
@@ -848,7 +846,6 @@ function renderLancamentos(){
       <div class="empty-icon">${ICON.receipt}</div>
       <div class="empty-title">Nenhum gasto aqui ainda</div>
       Lance seu primeiro gasto do mês para começar a acompanhar.
-      <div><button class="empty-action" id="emptyAddLancamento">+ Adicionar gasto</button></div>
     </div>`;
     return;
   }
@@ -884,7 +881,6 @@ function renderTerceiros(){
       <div class="empty-icon">${ICON.trendUp}</div>
       <div class="empty-title">Nenhuma receita ainda</div>
       Registre um salário, um pagamento de terceiro, etc.
-      <div><button class="empty-action" id="emptyAddTerceiro">+ Adicionar receita</button></div>
     </div>`;
   } else {
     wrap.innerHTML = state.terceiros.map(t=>`
@@ -1197,7 +1193,6 @@ document.getElementById('lancRepeatBtn').addEventListener('click', async ()=>{
   showToast('Lançamento repetido para o próximo mês.');
 });
 document.getElementById('lancList').addEventListener('click', async e=>{
-  if(e.target.closest('#emptyAddLancamento')){ openNovoLancamento(); return; }
   const row = e.target.closest('.list-row'); if(!row) return;
   const item = state.lancamentos.find(l=>l.id===row.dataset.id); if(!item) return;
   if(e.target.closest('[data-action="status"]')){
@@ -1279,7 +1274,6 @@ document.getElementById('tercDeleteBtn').addEventListener('click', async ()=>{
   }
 });
 document.getElementById('tercList').addEventListener('click', async e=>{
-  if(e.target.closest('#emptyAddTerceiro')){ openNovoTerceiro(); return; }
   const row = e.target.closest('.list-row'); if(!row) return;
   const item = state.terceiros.find(t=>t.id===row.dataset.id); if(!item) return;
   if(e.target.closest('[data-action="status"]')){
