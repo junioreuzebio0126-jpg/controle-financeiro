@@ -111,8 +111,6 @@
   .stat-highlight .value{font-size:18.5px;}
   .stat-highlight.sh-neg{border-color:var(--red);background:var(--red-weak);box-shadow:0 3px 10px rgba(226,59,59,.18);}
   .stat-highlight.sh-neg .label{color:var(--red);}
-  .stat-card button.mini-action{margin-top:2px;background:none;border:none;color:var(--blue);font-size:var(--fs-micro);
-    font-weight:700;padding:0;cursor:pointer;text-align:left;}
 
   h2.section-title{font-size:var(--fs-body);font-weight:800;text-transform:uppercase;letter-spacing:.4px;
     color:var(--muted);margin:20px 2px 9px;display:flex;align-items:center;justify-content:space-between;}
@@ -136,6 +134,33 @@
   .topcat-bar-fill{height:100%;background:var(--blue);border-radius:6px;}
   .topcat-val{font-size:var(--fs-caption);font-weight:700;color:var(--muted);width:66px;text-align:right;flex-shrink:0;}
 
+  /* ---- regra 50/30/20 ---- */
+  .goal-row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);}
+  .goal-row:last-of-type{border-bottom:none;padding-bottom:4px;}
+  .goal-row:first-of-type{padding-top:2px;}
+  .goal-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .goal-icon svg{width:16px;height:16px;}
+  .goal-icon.g-blue{background:var(--blue-weak);color:var(--blue);}
+  .goal-icon.g-amber{background:var(--amber-weak);color:var(--amber);}
+  .goal-icon.g-green{background:var(--green-weak);color:var(--green);}
+  .goal-body{flex:1;min-width:0;}
+  .goal-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:8px;}
+  .goal-name{font-size:var(--fs-body);font-weight:700;color:var(--text);}
+  .goal-pct{font-size:var(--fs-body);font-weight:800;color:var(--text);flex-shrink:0;white-space:nowrap;}
+  .goal-pct.g-over-text{color:var(--red);}
+  .goal-teto{font-size:var(--fs-micro);font-weight:600;color:var(--muted);}
+  .goal-track{height:8px;background:var(--border);border-radius:6px;overflow:hidden;}
+  .goal-fill{height:100%;border-radius:6px;transition:width .3s ease;}
+  .goal-fill.g-blue{background:var(--blue);}
+  .goal-fill.g-amber{background:var(--amber);}
+  .goal-fill.g-green{background:var(--green);}
+  .goal-fill.g-over{background:var(--red);}
+  .goal-bottom{margin-top:6px;font-size:var(--fs-caption);}
+  .goal-val{font-weight:700;color:var(--muted);}
+  .goal-teto-val{font-weight:600;color:var(--muted);opacity:.75;}
+  .goal-warn{display:flex;align-items:center;gap:8px;color:var(--red);font-size:var(--fs-caption);font-weight:700;
+    margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+
   /* ---- empty state ---- */
   .empty-msg{text-align:center;color:var(--muted);padding:40px 16px 32px;font-size:var(--fs-body);line-height:1.5;}
   .empty-msg .emoji{font-size:30px;display:block;margin-bottom:10px;}
@@ -143,6 +168,13 @@
     display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
   .empty-icon svg{width:28px;height:28px;}
   .empty-msg .empty-title{font-weight:700;font-size:15px;color:var(--text);margin-bottom:4px;}
+
+  /* ---- search ---- */
+  .search-bar{position:relative;margin-bottom:10px;}
+  .search-bar svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none;}
+  .search-bar input{width:100%;padding:11px 13px 11px 38px;border-radius:30px;border:1.5px solid var(--border);
+    font-size:var(--fs-body);background:var(--input-bg);color:var(--text);font-family:inherit;}
+  .search-bar input:focus{outline:none;border-color:var(--blue);}
 
   /* ---- filters ---- */
   .filter-row{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;}
@@ -318,7 +350,6 @@
       <div class="stat-card" style="grid-column:1 / -1;">
         <div class="stat-top"><div class="stat-icon ic-amber" data-icon="card"></div><div class="label">Fatura do cartão</div></div>
         <div class="value" id="vFatura">R$ 0,00</div>
-        <button class="mini-action" id="btnPagarFatura">Marcar como paga</button>
       </div>
     </div>
 
@@ -328,12 +359,26 @@
       <div class="legend" id="legend"></div>
     </div>
 
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <h2 class="section-title" style="margin-bottom:0;">Regra 50/30/20</h2>
+      <button class="header-icon-btn" id="btnMetas" aria-label="Ajustar metas" data-icon="pencil" style="width:30px;height:30px;"></button>
+    </div>
+    <div class="card" id="regra503020Card"></div>
+
     <h2 class="section-title">Top categorias do mês</h2>
+    <div class="search-bar" style="margin-bottom:8px;">
+      <div data-icon="search"></div>
+      <input type="text" id="topCatSearch" placeholder="Buscar categoria...">
+    </div>
     <div class="card" id="topCatCard"></div>
   </section>
 
   <!-- LANÇAMENTOS -->
   <section class="tab-panel" id="tab-lancamentos">
+    <div class="search-bar">
+      <div data-icon="search"></div>
+      <input type="text" id="lancSearch" placeholder="Buscar por categoria ou forma de pagamento...">
+    </div>
     <div class="filter-row" id="filterRow">
       <button class="filter-chip active" data-f="Todos">Todos</button>
       <button class="filter-chip" data-f="Fixo">Fixo</button>
@@ -358,6 +403,11 @@
     </div>
     <div style="font-size:15.5px;color:var(--text);font-weight:700;text-align:center;margin:-2px 0 16px;">
       Total: <span id="vRecTotal" class="num">R$ 0,00</span>
+    </div>
+    <div class="filter-row" id="tercFilterRow">
+      <button class="filter-chip active" data-f="Todos">Todos</button>
+      <button class="filter-chip" data-f="Pendente">Pendente</button>
+      <button class="filter-chip" data-f="Recebido">Recebido</button>
     </div>
     <div id="tercList"></div>
   </section>
@@ -470,7 +520,15 @@
       </div>
     </div>
     <div class="field" id="tf-recorrente-field">
-      <label class="checkbox-row"><input type="checkbox" id="tf-recorrente"> Repetir todo mês (ex: salário fixo)</label>
+      <div class="toggle-card" id="tf-recorrente-card">
+        <div class="tc-icon" data-icon="repeatBig"></div>
+        <div class="tc-text">
+          <div class="tc-title">Repetir todo mês</div>
+          <div class="tc-sub">Lança o mesmo valor em todos os meses seguintes (ex: salário fixo)</div>
+        </div>
+        <div class="tc-check" data-icon="check"></div>
+      </div>
+      <input type="checkbox" id="tf-recorrente" style="display:none;">
     </div>
     <div class="field" id="tf-vezes-field" style="display:none;">
       <label for="tf-vezes">Repetir quantas vezes? (o mesmo valor em cada mês)</label>
@@ -500,6 +558,31 @@
     <div class="btn-row">
       <button class="btn btn-secondary" id="saldoCancelBtn">Cancelar</button>
       <button class="btn btn-primary" id="saldoSaveBtn">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: metas 50/30/20 -->
+<div class="modal-overlay" id="modalMetas">
+  <div class="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div class="modal-head"><h3>Metas da regra</h3><button id="metasCloseX" data-icon="x"></button></div>
+    <div class="info-text" style="margin-bottom:12px;">Ajuste os tetos de cada faixa (em % da sua receita do mês). O padrão é 50/30/20.</div>
+    <div class="field">
+      <label for="mt-necessidades">Necessidades (Fixo) — teto em %</label>
+      <input type="number" id="mt-necessidades" min="0" max="100" step="1">
+    </div>
+    <div class="field">
+      <label for="mt-desejos">Desejos (Variável + Imprevisto) — teto em %</label>
+      <input type="number" id="mt-desejos" min="0" max="100" step="1">
+    </div>
+    <div class="field">
+      <label for="mt-investir">Investir — meta em %</label>
+      <input type="number" id="mt-investir" min="0" max="100" step="1">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="metasCancelBtn">Cancelar</button>
+      <button class="btn btn-primary" id="metasSaveBtn">Salvar</button>
     </div>
   </div>
 </div>
@@ -570,6 +653,7 @@ const ICON = {
   moon: svg('<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>', 'style="width:16px;height:16px;"'),
   repeatBig: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
   check: svg('<path d="M20 6L9 17l-5-5"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
 };
 function injectIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>{
@@ -676,7 +760,9 @@ const state = {
   db:null, dbReady:false,
   year:new Date().getFullYear(), month:new Date().getMonth()+1,
   categorias:[], lancamentos:[], terceiros:[],
-  saldoInicial:0, saldoIniciais:{}, filtro:'Todos', hideBalance: localStorage.getItem('cf_hide')==='1',
+  saldoInicial:0, saldoIniciais:{}, filtro:'Todos', buscaLanc:'', buscaTopCat:'', porCatMes:{}, filtroTerc:'Todos',
+  metas503020: lsLoad('cf_metas503020', {necessidades:50, desejos:30, investir:20}),
+  hideBalance: localStorage.getItem('cf_hide')==='1',
   activeTab:'painel',
   localLancamentos: lsLoad('cf_local_lancamentos', []),
   localCategorias: lsLoad('cf_local_categorias', []),
@@ -866,16 +952,67 @@ async function computeAndRenderPainel(){
     <div class="legend-row"><span class="lname"><span class="dot" style="background:var(--amber)"></span>Variáveis</span><span class="lval">${maskValor(gastosVariavel)}</span></div>
     <div class="legend-row"><span class="lname"><span class="dot" style="background:var(--red)"></span>Imprevistos</span><span class="lval">${maskValor(gastosImprevisto)}</span></div>`;
 
+  renderRegra503020(totalReceitasDoMes, gastosFixo, gastosVariavel + gastosImprevisto, totalGastos);
+
   const porCat = {};
   state.lancamentos.forEach(l=>{ porCat[l.categoria] = (porCat[l.categoria]||0) + (Number(l.valor)||0); });
-  const topCats = Object.entries(porCat).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const topCatCard = document.getElementById('topCatCard');
-  if(topCats.length===0){
-    topCatCard.innerHTML = '<div class="empty-msg" style="padding:20px;">Sem gastos neste mês ainda.</div>';
+  state.porCatMes = porCat;
+  renderTopCategorias();
+}
+
+function renderRegra503020(receita, necessidades, desejos, totalGastos){
+  const card = document.getElementById('regra503020Card');
+  if(receita<=0){
+    card.innerHTML = '<div class="empty-msg" style="padding:20px;">Cadastre uma receita neste mês para ver a regra 50/30/20.</div>';
+    return;
+  }
+  const metas = state.metas503020;
+  const investir = Math.max(0, receita - totalGastos);
+  const pctNec = necessidades/receita*100;
+  const pctDes = desejos/receita*100;
+  const pctInv = investir/receita*100;
+  const estourou = totalGastos > receita;
+  const row = (icon, nome, valor, pct, meta, cor, invertido)=>{
+    const ruim = invertido ? pct<meta : pct>meta;
+    const metaValor = receita * meta/100;
+    return `
+    <div class="goal-row">
+      <div class="goal-icon ${cor}">${ICON[icon]}</div>
+      <div class="goal-body">
+        <div class="goal-top">
+          <span class="goal-name">${nome}</span>
+          <span class="goal-pct ${ruim?'g-over-text':''}">${pct.toFixed(0)}%<span class="goal-teto"> de ${meta}%</span></span>
+        </div>
+        <div class="goal-track"><div class="goal-fill ${ruim?'g-over':cor}" style="width:${Math.min(100,pct/meta*100)}%"></div></div>
+        <div class="goal-bottom"><span class="goal-val">${maskValor(valor)}</span><span class="goal-teto-val"> de ${maskValor(metaValor)}</span></div>
+      </div>
+    </div>`;
+  };
+  card.innerHTML =
+    row('home', 'Necessidades (Fixo)', necessidades, pctNec, metas.necessidades, 'g-blue', false) +
+    row('tag', 'Desejos (Variável + Imprevisto)', desejos, pctDes, metas.desejos, 'g-amber', false) +
+    row('trendUp', 'Disponível para investir', investir, pctInv, metas.investir, 'g-green', true) +
+    (estourou ? `<div class="goal-warn">${ICON.info} Seus gastos já passaram da receita do mês.</div>` : '');
+}
+
+function renderTopCategorias(){
+  const porCat = state.porCatMes || {};
+  const busca = (state.buscaTopCat||'').trim().toLowerCase();
+  let entries = Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
+  if(busca){
+    entries = entries.filter(([nome])=> nome.toLowerCase().includes(busca));
   } else {
-    const maxV = topCats[0][1] || 1;
-    topCatCard.innerHTML = topCats.map(([nome,v])=>`
-      <div class="topcat-row">
+    entries = entries.slice(0,5);
+  }
+  const topCatCard = document.getElementById('topCatCard');
+  if(Object.keys(porCat).length===0){
+    topCatCard.innerHTML = '<div class="empty-msg" style="padding:20px;">Sem gastos neste mês ainda.</div>';
+  } else if(entries.length===0){
+    topCatCard.innerHTML = `<div class="empty-msg" style="padding:20px;">Nenhuma categoria bate com "${escapeHtml(state.buscaTopCat)}".</div>`;
+  } else {
+    const maxV = Math.max(...entries.map(e=>e[1])) || 1;
+    topCatCard.innerHTML = entries.map(([nome,v])=>`
+      <div class="topcat-row" data-cat="${escapeHtml(nome)}" style="cursor:pointer;">
         <div class="topcat-name">${escapeHtml(nome)}</div>
         <div class="topcat-bar-track"><div class="topcat-bar-fill" style="width:${Math.max(6,v/maxV*100)}%"></div></div>
         <div class="topcat-val">${maskValor(v)}</div>
@@ -887,9 +1024,18 @@ async function computeAndRenderPainel(){
 function accentClass(c){ return c==='Fixo'?'acc-fixo':c==='Variável'?'acc-variavel':'acc-imprevisto'; }
 function renderLancamentos(){
   const wrap = document.getElementById('lancList');
-  const items = state.lancamentos.filter(l=> state.filtro==='Todos' ? true : state.filtro==='A pagar' ? l.status==='A pagar' : l.classificacao===state.filtro);
+  const busca = (state.buscaLanc||'').trim().toLowerCase();
+  const items = state.lancamentos.filter(l=>{
+    if(state.filtro!=='Todos' && (state.filtro==='A pagar' ? l.status!=='A pagar' : l.classificacao!==state.filtro)) return false;
+    if(busca && !(`${l.categoria||''}`.toLowerCase().includes(busca) || `${l.formaPagamento||''}`.toLowerCase().includes(busca))) return false;
+    return true;
+  });
   if(items.length===0){
-    wrap.innerHTML = `<div class="empty-msg">
+    wrap.innerHTML = busca ? `<div class="empty-msg">
+      <div class="empty-icon">${ICON.search}</div>
+      <div class="empty-title">Nada encontrado</div>
+      Nenhum gasto bate com "${escapeHtml(state.buscaLanc)}".
+    </div>` : `<div class="empty-msg">
       <div class="empty-icon">${ICON.receipt}</div>
       <div class="empty-title">Nenhum gasto aqui ainda</div>
       Lance seu primeiro gasto do mês para começar a acompanhar.
@@ -923,14 +1069,21 @@ function renderLancamentos(){
 /* ================= render: terceiros ================= */
 function renderTerceiros(){
   const wrap = document.getElementById('tercList');
+  const itens = state.terceiros.filter(t=> state.filtroTerc==='Todos' ? true : t.status===state.filtroTerc);
   if(state.terceiros.length===0){
     wrap.innerHTML = `<div class="empty-msg">
       <div class="empty-icon">${ICON.trendUp}</div>
       <div class="empty-title">Nenhuma receita ainda</div>
       Registre um salário, um pagamento de terceiro, etc.
     </div>`;
+  } else if(itens.length===0){
+    wrap.innerHTML = `<div class="empty-msg">
+      <div class="empty-icon">${ICON.search}</div>
+      <div class="empty-title">Nada encontrado</div>
+      Nenhuma receita com esse status.
+    </div>`;
   } else {
-    wrap.innerHTML = state.terceiros.map(t=>`
+    wrap.innerHTML = itens.map(t=>`
       <div class="list-row" data-id="${t.id}">
         <div class="accent acc-receber"></div>
         <div class="main">
@@ -1045,6 +1198,17 @@ document.getElementById('filterRow').addEventListener('click', e=>{
   btn.classList.add('active');
   state.filtro = btn.dataset.f;
   renderLancamentos();
+});
+document.getElementById('lancSearch').addEventListener('input', e=>{
+  state.buscaLanc = e.target.value;
+  renderLancamentos();
+});
+document.getElementById('tercFilterRow').addEventListener('click', e=>{
+  const btn = e.target.closest('.filter-chip'); if(!btn) return;
+  document.querySelectorAll('#tercFilterRow .filter-chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.filtroTerc = btn.dataset.f;
+  renderTerceiros();
 });
 
 /* ================= toggle esconder saldo ================= */
@@ -1267,6 +1431,30 @@ document.getElementById('lancRepeatBtn').addEventListener('click', async ()=>{
   closeModal('modalLancamento');
   showToast('Lançamento repetido para o próximo mês.');
 });
+function irParaGastosComBusca(nome){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const navGastos = document.querySelector('.nav-btn[data-tab="lancamentos"]');
+  navGastos.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-lancamentos').classList.add('active');
+  document.getElementById('periodSwitch').style.display = 'none';
+  document.getElementById('fabAdd').style.display = 'flex';
+  state.activeTab = 'lancamentos';
+  state.filtro = 'Todos';
+  document.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.filter-chip[data-f="Todos"]').classList.add('active');
+  state.buscaLanc = nome;
+  document.getElementById('lancSearch').value = nome;
+  renderLancamentos();
+}
+document.getElementById('topCatCard').addEventListener('click', e=>{
+  const row = e.target.closest('.topcat-row'); if(!row) return;
+  irParaGastosComBusca(row.dataset.cat);
+});
+document.getElementById('topCatSearch').addEventListener('input', e=>{
+  state.buscaTopCat = e.target.value;
+  renderTopCategorias();
+});
 document.getElementById('lancList').addEventListener('click', async e=>{
   const row = e.target.closest('.list-row'); if(!row) return;
   const item = state.lancamentos.find(l=>l.id===row.dataset.id); if(!item) return;
@@ -1288,6 +1476,7 @@ function openNovoTerceiro(){
   document.getElementById('tf-valor').value = '';
   segSetValue('tf-status-seg','Pendente');
   document.getElementById('tf-recorrente').checked = false;
+  document.getElementById('tf-recorrente-card').classList.remove('active');
   document.getElementById('tf-vezes').value = 12;
   document.getElementById('tf-vezes-field').style.display = 'none';
   document.getElementById('tf-recorrente-field').style.display = 'block';
@@ -1308,8 +1497,11 @@ function openEditarTerceiro(item){
 }
 document.getElementById('tercCancelBtn').addEventListener('click', ()=> closeModal('modalTerceiro'));
 document.getElementById('tercCloseX').addEventListener('click', ()=> closeModal('modalTerceiro'));
-document.getElementById('tf-recorrente').addEventListener('change', e=>{
-  document.getElementById('tf-vezes-field').style.display = e.target.checked ? 'block' : 'none';
+document.getElementById('tf-recorrente-card').addEventListener('click', ()=>{
+  const chk = document.getElementById('tf-recorrente');
+  chk.checked = !chk.checked;
+  document.getElementById('tf-recorrente-card').classList.toggle('active', chk.checked);
+  document.getElementById('tf-vezes-field').style.display = chk.checked ? 'block' : 'none';
 });
 document.getElementById('tercSaveBtn').addEventListener('click', async ()=>{
   const id = document.getElementById('tf-id').value;
@@ -1372,6 +1564,27 @@ function abrirModalSaldoInicial(){
   document.getElementById('saldoModalMes').textContent = `${MESES[state.month-1]} de ${state.year}`;
   openModal('modalSaldo');
 }
+
+document.getElementById('btnMetas').addEventListener('click', ()=>{
+  document.getElementById('mt-necessidades').value = state.metas503020.necessidades;
+  document.getElementById('mt-desejos').value = state.metas503020.desejos;
+  document.getElementById('mt-investir').value = state.metas503020.investir;
+  openModal('modalMetas');
+});
+document.getElementById('metasCloseX').addEventListener('click', ()=> closeModal('modalMetas'));
+document.getElementById('metasCancelBtn').addEventListener('click', ()=> closeModal('modalMetas'));
+document.getElementById('metasSaveBtn').addEventListener('click', async ()=>{
+  const clamp = v => Math.max(0, Math.min(100, parseInt(v)||0));
+  state.metas503020 = {
+    necessidades: clamp(document.getElementById('mt-necessidades').value),
+    desejos: clamp(document.getElementById('mt-desejos').value),
+    investir: clamp(document.getElementById('mt-investir').value),
+  };
+  lsSave('cf_metas503020', state.metas503020);
+  closeModal('modalMetas');
+  await computeAndRenderPainel();
+  showToast('Metas atualizadas.');
+});
 const heroEl = document.querySelector('.hero');
 heroEl.addEventListener('click', e=>{
   const path = e.composedPath();
@@ -1403,17 +1616,6 @@ heroEl.addEventListener('click', e=>{
     if(suppressClick){ suppressClick = false; e.preventDefault(); e.stopPropagation(); }
   }, true);
 })();
-
-/* ================= fatura: marcar como paga ================= */
-document.getElementById('btnPagarFatura').addEventListener('click', async ()=>{
-  const alvo = state.lancamentos.filter(l=>l.formaPagamento==='Cartão' && l.status==='A pagar');
-  if(alvo.length===0){ showToast('Não há fatura em aberto neste mês.'); return; }
-  if(await showConfirm(`Marcar ${alvo.length} lançamento(s) do cartão como pagos?`,'Pagar fatura')){
-    await Promise.all(alvo.map(l=> upsertLancamento({status:'Pago'}, l.id)));
-    await refreshPainelELancamentos();
-    showToast('Fatura marcada como paga.');
-  }
-});
 
 /* ================= boot ================= */
 (async function boot(){
