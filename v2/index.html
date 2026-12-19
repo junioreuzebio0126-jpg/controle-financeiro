@@ -202,6 +202,21 @@
   .field label{display:block;font-size:var(--fs-caption);font-weight:700;color:var(--muted);margin-bottom:6px;}
   .checkbox-row{display:flex;align-items:center;gap:9px;font-size:var(--fs-body);font-weight:600;color:var(--text);cursor:pointer;}
   .checkbox-row input{width:18px;height:18px;accent-color:var(--blue);flex-shrink:0;}
+  .toggle-card{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--border);
+    border-radius:14px;cursor:pointer;transition:border-color .15s ease, background-color .15s ease;}
+  .toggle-card.active{border-color:var(--blue);background:var(--blue-weak);}
+  .toggle-card .tc-icon{width:38px;height:38px;border-radius:50%;background:var(--blue-weak);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background-color .15s ease,color .15s ease;}
+  .toggle-card .tc-icon svg{width:18px;height:18px;}
+  .toggle-card.active .tc-icon{background:var(--blue);color:#fff;}
+  .toggle-card .tc-text{flex:1;}
+  .toggle-card .tc-title{font-weight:700;font-size:var(--fs-body);color:var(--text);}
+  .toggle-card .tc-sub{font-size:var(--fs-caption);color:var(--muted);margin-top:2px;line-height:1.35;}
+  .toggle-card .tc-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;color:#fff;transition:border-color .15s ease,background-color .15s ease;}
+  .toggle-card .tc-check svg{width:12px;height:12px;opacity:0;transition:opacity .15s ease;}
+  .toggle-card.active .tc-check{border-color:var(--blue);background:var(--blue);}
+  .toggle-card.active .tc-check svg{opacity:1;}
   .field input, .field select{width:100%;padding:12px 13px;border-radius:12px;border:1.5px solid var(--border);
     font-size:15.5px;background:var(--input-bg);color:var(--text);font-family:inherit;}
   .field input:focus, .field select:focus{outline:none;border-color:var(--blue);}
@@ -405,7 +420,15 @@
       <input type="number" id="lf-parcelas" min="1" max="36" value="1">
     </div>
     <div class="field" id="lf-repetir-field" style="display:none;">
-      <label class="checkbox-row"><input type="checkbox" id="lf-repetir-mesmo"> Repetir o mesmo valor em cada mês (em vez de dividir/parcelar)</label>
+      <div class="toggle-card" id="lf-repetir-card">
+        <div class="tc-icon" data-icon="repeatBig"></div>
+        <div class="tc-text">
+          <div class="tc-title">Repetir o mesmo valor</div>
+          <div class="tc-sub">Em vez de dividir, lança o valor cheio em cada mês (ex: aluguel, assinatura)</div>
+        </div>
+        <div class="tc-check" data-icon="check"></div>
+      </div>
+      <input type="checkbox" id="lf-repetir-mesmo" style="display:none;">
     </div>
     <div class="btn-row">
       <button class="btn btn-secondary" id="lancCancelBtn">Cancelar</button>
@@ -545,6 +568,8 @@ const ICON = {
   download: svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/>', 'style="width:16px;height:16px;"'),
   sun: svg('<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>', 'style="width:16px;height:16px;"'),
   moon: svg('<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>', 'style="width:16px;height:16px;"'),
+  repeatBig: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
+  check: svg('<path d="M20 6L9 17l-5-5"/>'),
 };
 function injectIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>{
@@ -884,7 +909,7 @@ function renderLancamentos(){
       <div class="accent ${accentClass(l.classificacao)}"></div>
       <div class="main">
         <div class="title">${escapeHtml(l.categoria||'')}</div>
-        <div class="subtitle">${fmtDateBR(l.data)} · ${escapeHtml(l.formaPagamento||'')}</div>
+        <div class="subtitle">${escapeHtml(l.formaPagamento||'')}</div>
       </div>
       <div class="right">
         <div class="amount">${maskValor(l.valor)}</div>
@@ -1136,6 +1161,7 @@ function openNovoLancamento(){
   document.getElementById('lf-parcelas').value = 1;
   document.getElementById('lf-parcelas-field').style.display = 'block';
   document.getElementById('lf-repetir-mesmo').checked = false;
+  document.getElementById('lf-repetir-card').classList.remove('active');
   document.getElementById('lf-repetir-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'none';
   document.getElementById('lancDeleteAllRow').style.display = 'none';
@@ -1166,6 +1192,11 @@ document.getElementById('fabAdd').addEventListener('click', ()=>{
 document.getElementById('lf-parcelas').addEventListener('input', e=>{
   const n = parseInt(e.target.value)||1;
   document.getElementById('lf-repetir-field').style.display = n>1 ? 'block' : 'none';
+});
+document.getElementById('lf-repetir-card').addEventListener('click', ()=>{
+  const chk = document.getElementById('lf-repetir-mesmo');
+  chk.checked = !chk.checked;
+  document.getElementById('lf-repetir-card').classList.toggle('active', chk.checked);
 });
 document.getElementById('lancCancelBtn').addEventListener('click', ()=> closeModal('modalLancamento'));
 document.getElementById('lancCloseX').addEventListener('click', ()=> closeModal('modalLancamento'));
