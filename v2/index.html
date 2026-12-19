@@ -88,6 +88,9 @@
   .hero-label{font-size:var(--fs-caption);color:rgba(255,255,255,.68);font-weight:600;text-transform:uppercase;letter-spacing:.4px;
     display:flex;align-items:center;gap:6px;}
   .hero-label button{background:none;border:none;color:rgba(255,255,255,.68);cursor:pointer;padding:2px;display:flex;}
+  .hero-gear{background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.55);cursor:pointer;padding:4px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .hero-gear svg{width:12px;height:12px;}
   .hero-value{font-size:30px;font-weight:800;margin-top:6px;letter-spacing:-.4px;}
   .hero-value.neg{color:#ff9b9b;}
   .hero-sub{font-size:var(--fs-caption);color:rgba(255,255,255,.55);margin-top:4px;}
@@ -292,10 +295,18 @@
   .banner{background:#fff4d6;color:#8a5a0a;font-size:var(--fs-caption);padding:9px 18px;text-align:center;font-weight:600;}
   .loading-overlay{position:fixed;inset:0;background:var(--bg);z-index:90;display:flex;align-items:center;
     justify-content:center;flex-direction:column;gap:12px;}
-  .spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--blue);
-    animation:spin .7s linear infinite;}
-  @keyframes spin{to{transform:rotate(360deg);}}
   .loading-overlay.hidden{display:none;}
+  .skeleton-wrap{width:100%;max-width:520px;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 18px;box-sizing:border-box;}
+  .sk-title{height:22px;width:170px;margin:0 auto 22px;}
+  .sk-block{background:var(--border);border-radius:14px;position:relative;overflow:hidden;}
+  .sk-block::after{content:'';position:absolute;inset:0;transform:translateX(-100%);
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+    animation:sk-shimmer 1.3s infinite;}
+  @keyframes sk-shimmer{100%{transform:translateX(100%);}}
+  .sk-hero{height:140px;margin-bottom:14px;}
+  .sk-row{display:flex;gap:12px;margin-bottom:14px;}
+  .sk-row .sk-block{flex:1;height:70px;}
+  .sk-card{height:200px;}
   .info-text{font-size:13.5px;color:var(--muted);line-height:1.5;}
   .info-text b{color:var(--text);}
 </style>
@@ -308,7 +319,14 @@
   })();
 </script>
 
-<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div><div style="font-size:13px;color:var(--muted);font-weight:600;">Carregando...</div></div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="skeleton-wrap">
+    <div class="sk-block sk-title"></div>
+    <div class="sk-block sk-hero"></div>
+    <div class="sk-row"><div class="sk-block"></div><div class="sk-block"></div></div>
+    <div class="sk-block sk-card"></div>
+  </div>
+</div>
 <div id="dbBanner"></div>
 
 <header class="topbar">
@@ -334,6 +352,7 @@
           SALDO ATUAL
           <button id="btnToggleSaldo"></button>
         </div>
+        <button id="btnSaldoGear" class="hero-gear" aria-label="Ajustar saldo inicial" data-icon="gear"></button>
       </div>
       <div class="hero-value" id="vSaldo">R$ 0,00</div>
     </div>
@@ -654,6 +673,7 @@ const ICON = {
   repeatBig: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/>'),
   check: svg('<path d="M20 6L9 17l-5-5"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>'),
 };
 function injectIcons(){
   document.querySelectorAll('[data-icon]').forEach(el=>{
@@ -1569,12 +1589,13 @@ function abrirModalSaldoInicial(){
   openModal('modalSaldo');
 }
 
-document.getElementById('btnMetas').addEventListener('click', ()=>{
+function abrirModalMetas(){
   document.getElementById('mt-necessidades').value = state.metas503020.necessidades;
   document.getElementById('mt-desejos').value = state.metas503020.desejos;
   document.getElementById('mt-investir').value = state.metas503020.investir;
   openModal('modalMetas');
-});
+}
+document.getElementById('btnMetas').addEventListener('click', abrirModalMetas);
 document.getElementById('metasCloseX').addEventListener('click', ()=> closeModal('modalMetas'));
 document.getElementById('metasCancelBtn').addEventListener('click', ()=> closeModal('modalMetas'));
 document.getElementById('metasSaveBtn').addEventListener('click', async ()=>{
