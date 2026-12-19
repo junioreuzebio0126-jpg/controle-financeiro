@@ -318,9 +318,9 @@
   </div>
   <h1>Controle Financeiro</h1>
   <div class="period-switch" id="periodSwitch">
-    <button id="prevMonth" aria-label="Mês anterior" data-icon="chevronLeft"></button>
+    <button id="prevMonth" aria-label="Mês anterior" data-icon="chevronLeft" style="display:none;"></button>
     <span id="periodLabel">—</span>
-    <button id="nextMonth" aria-label="Próximo mês" data-icon="chevronRight"></button>
+    <button id="nextMonth" aria-label="Próximo mês" data-icon="chevronRight" style="display:none;"></button>
   </div>
 </header>
 
@@ -756,9 +756,11 @@ function lsSave(key, val){
   try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
 }
 
+const ultimoPeriodo = lsLoad('cf_ultimo_periodo', null);
 const state = {
   db:null, dbReady:false,
-  year:new Date().getFullYear(), month:new Date().getMonth()+1,
+  year: ultimoPeriodo?.year || new Date().getFullYear(),
+  month: ultimoPeriodo?.month || new Date().getMonth()+1,
   categorias:[], lancamentos:[], terceiros:[],
   saldoInicial:0, saldoIniciais:{}, filtro:'Todos', buscaLanc:'', buscaTopCat:'', porCatMes:{}, filtroTerc:'Todos',
   metas503020: lsLoad('cf_metas503020', {necessidades:50, desejos:30, investir:20}),
@@ -1069,11 +1071,13 @@ function renderLancamentos(){
 /* ================= render: terceiros ================= */
 function renderTerceiros(){
   const wrap = document.getElementById('tercList');
-  const itens = state.terceiros.filter(t=> state.filtroTerc==='Todos' ? true : t.status===state.filtroTerc);
-  if(state.terceiros.length===0){
+  const ini = monthStartStr(state.year, state.month), fim = monthEndStr(state.year, state.month);
+  const terceirosDoMes = state.terceiros.filter(t=> t.data>=ini && t.data<=fim);
+  const itens = terceirosDoMes.filter(t=> state.filtroTerc==='Todos' ? true : t.status===state.filtroTerc);
+  if(terceirosDoMes.length===0){
     wrap.innerHTML = `<div class="empty-msg">
       <div class="empty-icon">${ICON.trendUp}</div>
-      <div class="empty-title">Nenhuma receita ainda</div>
+      <div class="empty-title">Nenhuma receita neste mês</div>
       Registre um salário, um pagamento de terceiro, etc.
     </div>`;
   } else if(itens.length===0){
@@ -1096,8 +1100,8 @@ function renderTerceiros(){
         </div>
       </div>`).join('');
   }
-  const pendR = state.terceiros.filter(t=>t.status==='Pendente').reduce((s,t)=>s+(Number(t.valor)||0),0);
-  const recR = state.terceiros.filter(t=>t.status==='Recebido').reduce((s,t)=>s+(Number(t.valor)||0),0);
+  const pendR = terceirosDoMes.filter(t=>t.status==='Pendente').reduce((s,t)=>s+(Number(t.valor)||0),0);
+  const recR = terceirosDoMes.filter(t=>t.status==='Recebido').reduce((s,t)=>s+(Number(t.valor)||0),0);
   document.getElementById('vRecPendente').textContent = maskValor(pendR);
   document.getElementById('vRecRecebido').textContent = maskValor(recR);
   document.getElementById('vRecTotal').textContent = maskValor(pendR + recR);
@@ -1155,6 +1159,7 @@ async function refreshPainelELancamentos(){
   await loadLancamentosDoMes();
   renderPeriodLabel();
   renderLancamentos();
+  renderTerceiros();
   await computeAndRenderPainel();
 }
 async function refreshTerceiros(){ await loadTerceiros(); renderTerceiros(); await computeAndRenderPainel(); }
@@ -1173,7 +1178,6 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
     btn.classList.add('active');
     document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
     document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
-    document.getElementById('periodSwitch').style.display = (btn.dataset.tab==='painel') ? 'flex' : 'none';
     document.getElementById('fabAdd').style.display = (btn.dataset.tab==='lancamentos'||btn.dataset.tab==='terceiros') ? 'flex' : 'none';
     state.activeTab = btn.dataset.tab;
   });
@@ -1185,6 +1189,7 @@ async function goToMonth(delta){
   state.month += delta;
   if(state.month<1){state.month=12;state.year--;}
   else if(state.month>12){state.month=1;state.year++;}
+  lsSave('cf_ultimo_periodo', {year: state.year, month: state.month});
   aplicarSaldoInicialDoMes();
   await refreshPainelELancamentos();
 }
@@ -1437,7 +1442,6 @@ function irParaGastosComBusca(nome){
   navGastos.classList.add('active');
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('tab-lancamentos').classList.add('active');
-  document.getElementById('periodSwitch').style.display = 'none';
   document.getElementById('fabAdd').style.display = 'flex';
   state.activeTab = 'lancamentos';
   state.filtro = 'Todos';
