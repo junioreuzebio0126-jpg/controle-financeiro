@@ -1,4 +1,4 @@
-const CACHE = 'financeiro-v2';
+const CACHE = 'financeiro-v3';
 const APP_SHELL = ['./', './index.html'];
 
 self.addEventListener('install', e => {
@@ -17,12 +17,9 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   e.respondWith(
-    caches.match(e.request).then(cached => {
-      const network = fetch(e.request).then(res => {
-        caches.open(CACHE).then(c => c.put(e.request, res.clone()));
-        return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(e.request).then(res => {
+      caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
