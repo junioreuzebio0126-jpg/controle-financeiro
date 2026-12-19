@@ -401,8 +401,11 @@
       </div>
     </div>
     <div class="field" id="lf-parcelas-field">
-      <label for="lf-parcelas">Parcelar em quantas vezes?</label>
+      <label for="lf-parcelas">Repetir ou parcelar em quantas vezes?</label>
       <input type="number" id="lf-parcelas" min="1" max="36" value="1">
+    </div>
+    <div class="field" id="lf-repetir-field" style="display:none;">
+      <label class="checkbox-row"><input type="checkbox" id="lf-repetir-mesmo"> Repetir o mesmo valor em cada mês (em vez de dividir/parcelar)</label>
     </div>
     <div class="btn-row">
       <button class="btn btn-secondary" id="lancCancelBtn">Cancelar</button>
@@ -1113,6 +1116,8 @@ function openNovoLancamento(){
   segSetValue('lf-status-seg','A pagar');
   document.getElementById('lf-parcelas').value = 1;
   document.getElementById('lf-parcelas-field').style.display = 'block';
+  document.getElementById('lf-repetir-mesmo').checked = false;
+  document.getElementById('lf-repetir-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'none';
   openModal('modalLancamento');
 }
@@ -1129,11 +1134,16 @@ function openEditarLancamento(item){
   segSetValue('lf-class-seg', item.classificacao);
   segSetValue('lf-status-seg', item.status);
   document.getElementById('lf-parcelas-field').style.display = 'none';
+  document.getElementById('lf-repetir-field').style.display = 'none';
   document.getElementById('lancEditActions').style.display = 'flex';
   openModal('modalLancamento');
 }
 document.getElementById('fabAdd').addEventListener('click', ()=>{
   if(state.activeTab==='terceiros') openNovoTerceiro(); else openNovoLancamento();
+});
+document.getElementById('lf-parcelas').addEventListener('input', e=>{
+  const n = parseInt(e.target.value)||1;
+  document.getElementById('lf-repetir-field').style.display = n>1 ? 'block' : 'none';
 });
 document.getElementById('lancCancelBtn').addEventListener('click', ()=> closeModal('modalLancamento'));
 document.getElementById('lancCloseX').addEventListener('click', ()=> closeModal('modalLancamento'));
@@ -1147,6 +1157,7 @@ document.getElementById('lancSaveBtn').addEventListener('click', async ()=>{
   const classificacao = segValue('lf-class-seg');
   const status = segValue('lf-status-seg');
   const parcelas = Math.max(1, Math.min(36, parseInt(document.getElementById('lf-parcelas').value)||1));
+  const repetirMesmo = document.getElementById('lf-repetir-mesmo').checked;
 
   if(!categoria || valor<=0){ showToast('Preencha categoria e valor.'); return; }
 
@@ -1155,7 +1166,7 @@ document.getElementById('lancSaveBtn').addEventListener('click', async ()=>{
     showToast('Lançamento atualizado.');
   } else if(parcelas>1){
     const grupo = uid();
-    const valorParcela = Math.round((valor/parcelas)*100)/100;
+    const valorParcela = repetirMesmo ? valor : Math.round((valor/parcelas)*100)/100;
     const ops = [];
     for(let i=0;i<parcelas;i++){
       ops.push(upsertLancamento({
@@ -1165,7 +1176,7 @@ document.getElementById('lancSaveBtn').addEventListener('click', async ()=>{
       }, null));
     }
     await Promise.all(ops);
-    showToast(`Gasto parcelado em ${parcelas}x.`);
+    showToast(repetirMesmo ? `Gasto repetido por ${parcelas}x, sempre ${fmtBRL(valor)}.` : `Gasto parcelado em ${parcelas}x.`);
   } else {
     await upsertLancamento({data, categoria, valor, formaPagamento, classificacao, status}, null);
     showToast('Gasto adicionado.');
