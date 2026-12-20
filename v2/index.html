@@ -162,6 +162,8 @@
   .goal-bottom{margin-top:6px;font-size:var(--fs-caption);}
   .goal-val{font-weight:700;color:var(--muted);}
   .goal-teto-val{font-weight:600;color:var(--muted);opacity:.75;}
+  .goal-sobra{margin-top:3px;font-size:var(--fs-caption);font-weight:700;color:var(--green);}
+  .goal-sobra.g-over-text{color:var(--red);}
   .goal-warn{display:flex;align-items:center;gap:8px;color:var(--red);font-size:var(--fs-caption);font-weight:700;
     margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
 
@@ -1136,6 +1138,13 @@ function renderRegra503020(receita, necessidades, desejos, lazer, totalGastos){
   const row = (icon, nome, valor, pct, meta, cor, invertido)=>{
     const ruim = invertido ? pct<meta : pct>meta;
     const metaValor = receita * meta/100;
+    const diff = metaValor - valor;
+    let sobraTexto;
+    if(!invertido){
+      sobraTexto = diff>=0 ? `${maskValor(diff)} ainda disponível` : `${maskValor(Math.abs(diff))} acima do limite`;
+    } else {
+      sobraTexto = diff>0 ? `faltam ${maskValor(diff)} para a meta` : `${maskValor(Math.abs(diff))} acima da meta`;
+    }
     return `
     <div class="goal-row">
       <div class="goal-icon ${cor}">${ICON[icon]}</div>
@@ -1146,6 +1155,7 @@ function renderRegra503020(receita, necessidades, desejos, lazer, totalGastos){
         </div>
         <div class="goal-track"><div class="goal-fill ${ruim?'g-over':cor}" style="width:${Math.min(100,pct/meta*100)}%"></div></div>
         <div class="goal-bottom"><span class="goal-val">${maskValor(valor)}</span><span class="goal-teto-val"> de ${maskValor(metaValor)}</span></div>
+        <div class="goal-sobra ${diff<0?'g-over-text':''}">${sobraTexto}</div>
       </div>
     </div>`;
   };
