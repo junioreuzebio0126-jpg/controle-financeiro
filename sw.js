@@ -15,11 +15,17 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
+function timeout(ms){
+  return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+}
+
 self.addEventListener('fetch', e => {
   e.respondWith(
-    fetch(e.request, { cache: 'no-store' }).then(res => {
-      caches.open(CACHE).then(c => c.put(e.request, res.clone()));
-      return res;
-    }).catch(() => caches.match(e.request))
+    Promise.race([fetch(e.request, { cache: 'no-store' }), timeout(2500)])
+      .then(res => {
+        caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
