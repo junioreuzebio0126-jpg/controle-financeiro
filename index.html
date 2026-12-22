@@ -261,6 +261,19 @@
   .currency-wrap{position:relative;}
   .currency-wrap span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;font-weight:600;}
   .currency-wrap input{padding-left:36px;}
+  .field-hint{font-size:var(--fs-micro);color:var(--muted-weak);margin-top:4px;}
+  .num-keypad{position:fixed;left:0;right:0;bottom:0;z-index:95;background:var(--card);
+    border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));transform:translateY(100%);
+    transition:transform .22s cubic-bezier(.22,1,.36,1);}
+  .num-keypad.open{transform:translateY(0);}
+  .nk-row{display:flex;gap:7px;margin-bottom:7px;}
+  .nk-row:last-child{margin-bottom:0;}
+  .num-keypad button{flex:1;border:none;background:var(--bg);color:var(--text);font-size:19px;font-weight:700;
+    border-radius:12px;padding:14px 0;cursor:pointer;}
+  .num-keypad button:active{background:var(--border);}
+  .num-keypad button.nk-op{color:var(--blue);}
+  .num-keypad button.nk-ok{background:var(--blue);color:#fff;}
   .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px;}
   .seg button{flex:1;border:none;background:none;padding:9px 6px;border-radius:9px;font-size:var(--fs-body);font-weight:700;
     color:var(--muted);cursor:pointer;}
@@ -463,7 +476,8 @@
     </div>
     <div class="field">
       <label for="lf-valor">Valor</label>
-      <div class="currency-wrap"><span>R$</span><input type="text" id="lf-valor" inputmode="numeric" placeholder="0,00"></div>
+      <div class="currency-wrap"><span>R$</span><input type="text" id="lf-valor" inputmode="decimal" placeholder="0,00"></div>
+      <div class="field-hint">Pode fazer contas, ex: 50+30</div>
     </div>
     <div class="field">
       <label>Forma de pagamento</label>
@@ -533,7 +547,8 @@
     </div>
     <div class="field">
       <label for="tf-valor">Valor</label>
-      <div class="currency-wrap"><span>R$</span><input type="text" id="tf-valor" inputmode="numeric" placeholder="0,00"></div>
+      <div class="currency-wrap"><span>R$</span><input type="text" id="tf-valor" inputmode="decimal" placeholder="0,00"></div>
+      <div class="field-hint">Pode fazer contas, ex: 50+30</div>
     </div>
     <div class="field">
       <label>Status</label>
@@ -646,6 +661,24 @@
 
 <div id="toastHost"><div class="toast" id="toastEl"></div></div>
 
+<div class="num-keypad" id="numKeypad">
+  <div class="nk-row">
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="nk-op" data-k="/">÷</button>
+  </div>
+  <div class="nk-row">
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="nk-op" data-k="*">×</button>
+  </div>
+  <div class="nk-row">
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="nk-op" data-k="-">−</button>
+  </div>
+  <div class="nk-row">
+    <button type="button" data-k="c">C</button><button type="button" data-k="0">0</button><button type="button" data-k="bksp">⌫</button><button type="button" class="nk-op" data-k="+">+</button>
+  </div>
+  <div class="nk-row">
+    <button type="button" class="nk-ok" data-k="ok">OK</button>
+  </div>
+</div>
+
 <script type="module">
 /* ================= ícones (inline SVG, stroke 24x24) ================= */
 function svg(paths, extra=''){
@@ -702,6 +735,58 @@ document.getElementById('btnTheme').addEventListener('click', ()=>{
 applyThemeIcon();
 injectIcons();
 ['lf-valor','tf-valor','cfg-saldo'].forEach(id=> attachMoedaMask(document.getElementById(id)));
+
+/* ================= teclado numérico próprio (com contas) ================= */
+let activeMoedaEl = null;
+let keypadOpenedAt = 0;
+function abrirTecladoNumerico(el){
+  activeMoedaEl = el;
+  keypadOpenedAt = Date.now();
+  const kp = document.getElementById('numKeypad');
+  kp.classList.add('open');
+  const sheet = el.closest('.modal-sheet');
+  if(sheet){
+    const kpH = kp.offsetHeight;
+    sheet.style.marginBottom = kpH + 'px';
+    sheet.style.maxHeight = `calc(90vh - ${kpH}px)`;
+    const fieldRect = el.getBoundingClientRect();
+    const kpTopFinal = window.innerHeight - kpH;
+    const overflow = fieldRect.bottom - kpTopFinal + 16;
+    if(Math.abs(overflow) > 1) sheet.scrollTop += overflow;
+  }
+}
+function fecharTecladoNumerico(){
+  document.getElementById('numKeypad').classList.remove('open');
+  if(activeMoedaEl){
+    const sheet = activeMoedaEl.closest('.modal-sheet');
+    if(sheet){ sheet.style.marginBottom=''; sheet.style.maxHeight=''; }
+  }
+  activeMoedaEl = null;
+}
+['lf-valor','tf-valor','cfg-saldo'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.setAttribute('inputmode','none');
+  el.addEventListener('keydown', e=>{ if(e.key!=='Tab') e.preventDefault(); });
+  el.addEventListener('paste', e=> e.preventDefault());
+  el.addEventListener('focus', ()=> abrirTecladoNumerico(el));
+  el.addEventListener('blur', ()=>{ if(activeMoedaEl===el) fecharTecladoNumerico(); });
+});
+document.querySelectorAll('#numKeypad button').forEach(btn=>{
+  btn.addEventListener('mousedown', e=> e.preventDefault());
+  btn.addEventListener('click', ()=>{
+    if(!activeMoedaEl) return;
+    const k = btn.dataset.k;
+    if(k==='ok'){ activeMoedaEl.blur(); fecharTecladoNumerico(); return; }
+    if(k==='c'){
+      activeMoedaEl.value = '';
+    } else if(k==='bksp'){
+      activeMoedaEl.value = activeMoedaEl.value.slice(0,-1);
+    } else {
+      activeMoedaEl.value += k;
+    }
+    activeMoedaEl.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+});
 
 /* ================= utils ================= */
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho",
@@ -766,9 +851,11 @@ function showConfirm(message, title='Confirmar'){
   });
 }
 function openModal(id){ document.getElementById(id).classList.add('open'); }
-function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); fecharTecladoNumerico(); }
 document.querySelectorAll('.modal-overlay').forEach(ov=>{
-  ov.addEventListener('click', e=>{ if(e.target===ov) ov.classList.remove('open'); });
+  ov.addEventListener('click', e=>{
+    if(e.target===ov && Date.now()-keypadOpenedAt>300){ ov.classList.remove('open'); fecharTecladoNumerico(); }
+  });
 });
 
 /* ================= estado ================= */
@@ -794,6 +881,10 @@ function formatMoedaDigits(digits){
   return `${reaisStr},${centavos.toString().padStart(2,'0')}`;
 }
 function moedaInputToFloat(el){
+  if(/[+\-*/]/.test(el.value)){
+    const resultado = avaliarExpressaoMoeda(el.value);
+    if(resultado!==null) return Math.round(resultado*100)/100;
+  }
   const digits = el.value.replace(/\D/g,'');
   return digits ? parseInt(digits,10)/100 : 0;
 }
@@ -801,10 +892,39 @@ function setMoedaInputFromFloat(el, valor){
   const cents = Math.round((parseFloat(valor)||0)*100);
   el.value = cents>0 ? formatMoedaDigits(cents.toString()) : '';
 }
+function formatExpressaoMoeda(raw){
+  return raw.split(/([+\-*/])/).map(p=>{
+    if(/^[+\-*/]$/.test(p)) return p;
+    const digits = p.replace(/\D/g,'');
+    return digits ? formatMoedaDigits(digits) : '';
+  }).join('');
+}
+function avaliarExpressaoMoeda(texto){
+  if(!/[+\-*/]/.test(texto)) return null;
+  const expr = texto.split(/([+\-*/])/).map(p=>{
+    if(/^[+\-*/]$/.test(p)) return p;
+    return p.replace(/\./g,'').replace(',', '.');
+  }).join('');
+  if(!/^[\d+\-*/(). ]+$/.test(expr)) return null;
+  try{
+    const resultado = Function('"use strict";return (' + expr + ')')();
+    return (typeof resultado==='number' && isFinite(resultado)) ? resultado : null;
+  }catch(e){ return null; }
+}
 function attachMoedaMask(el){
   el.addEventListener('input', ()=>{
+    if(/[+\-*/]/.test(el.value)){
+      el.value = formatExpressaoMoeda(el.value.replace(/[^0-9,.+\-*/() ]/g,''));
+      return;
+    }
     const digits = el.value.replace(/\D/g,'');
     el.value = digits ? formatMoedaDigits(digits) : '';
+  });
+  el.addEventListener('blur', ()=>{
+    if(/[+\-*/]/.test(el.value)){
+      const resultado = avaliarExpressaoMoeda(el.value);
+      if(resultado!==null && resultado>=0) setMoedaInputFromFloat(el, resultado);
+    }
   });
 }
 
